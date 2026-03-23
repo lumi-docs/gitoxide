@@ -69,4 +69,4 @@ pub use breadthfirst::function::breadthfirst;
 
 ///
 pub mod depthfirst;
-pub use depthfirst::function::depthfirst;
+pub use depthfirst::function::{depthfirst, depthfirst_with_hash};

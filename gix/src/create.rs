@@ -117,6 +117,9 @@ pub struct Options {
     /// If set, use these filesystem capabilities to populate the respective git-config fields.
     /// If `None`, the directory will be probed.
     pub fs_capabilities: Option<gix_fs::Capabilities>,
+    /// The object hash to use for the new repository.
+    /// Defaults to SHA-1 if `None`.
+    pub object_hash: Option<gix_hash::Kind>,
 }
 
 /// Create a new `.git` repository of `kind` within the possibly non-existing `directory`
@@ -130,6 +133,7 @@ pub fn into(
     Options {
         fs_capabilities,
         destination_must_be_empty,
+        object_hash,
     }: Options,
 ) -> Result<gix_discover::repository::Path, Error> {
     let mut dot_git = directory.into();
@@ -214,7 +218,12 @@ pub fn into(
             let caps = fs_capabilities.unwrap_or_else(|| gix_fs::Capabilities::probe(&dot_git));
             let mut core = config.new_section("core", None).expect("valid section name");
 
-            core.push(key("repositoryformatversion"), Some("0".into()));
+            let is_sha256 = matches!(object_hash, Some(gix_hash::Kind::Sha256));
+            if is_sha256 {
+                core.push(key("repositoryformatversion"), Some("1".into()));
+            } else {
+                core.push(key("repositoryformatversion"), Some("0".into()));
+            }
             core.push(key("filemode"), Some(bool(caps.executable_bit).into()));
             core.push(key("bare"), Some(bool(bare).into()));
             core.push(key("logallrefupdates"), Some(bool(!bare).into()));
@@ -223,6 +232,11 @@ pub fn into(
             core.push(key("precomposeunicode"), Some(bool(caps.precompose_unicode).into()));
             caps
         };
+
+        if matches!(object_hash, Some(gix_hash::Kind::Sha256)) {
+            let mut ext = config.new_section("extensions", None).expect("valid section name");
+            ext.push(key("objectFormat"), Some("sha256".into()));
+        }
         config_file
             .write_all(&config.to_bstring())
             .map_err(|err| Error::IoWrite {

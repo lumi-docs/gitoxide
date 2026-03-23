@@ -50,7 +50,7 @@ impl Platform<'_, '_> {
     where
         V: gix_traverse::tree::Visit,
     {
-        let root = gix_object::TreeRefIter::from_bytes(&self.root.data);
+        let root = gix_object::TreeRefIter::from_bytes_with_hash(&self.root.data, self.root.repo.object_hash().len_in_bytes());
         let state = gix_traverse::tree::breadthfirst::State::default();
         gix_traverse::tree::breadthfirst(root, state, &self.root.repo.objects, delegate)
     }
@@ -65,6 +65,6 @@ impl Platform<'_, '_> {
         V: gix_traverse::tree::Visit,
     {
         let state = gix_traverse::tree::depthfirst::State::default();
-        gix_traverse::tree::depthfirst(self.root.id, state, &self.root.repo.objects, delegate)
+        gix_traverse::tree::depthfirst_with_hash(self.root.id, state, &self.root.repo.objects, delegate, self.root.repo.object_hash())
     }
 }

@@ -204,7 +204,7 @@ mod expand {
                                     push_obj_count_unique(
                                         &mut out, seen_objs, &tree_id, location, objects, stats, true,
                                     );
-                                    gix_object::TreeRefIter::from_bytes(obj.data)
+                                    gix_object::TreeRefIter::from_bytes_with_hash(obj.data, tree_id.kind().len_in_bytes())
                                 };
 
                                 let objects_ref = if parent_commit_ids.is_empty() {
@@ -242,7 +242,7 @@ mod expand {
                                                 stats,
                                                 true,
                                             );
-                                            gix_object::TreeRefIter::from_bytes(parent_tree_obj.data)
+                                            gix_object::TreeRefIter::from_bytes_with_hash(parent_tree_obj.data, parent_tree_id.kind().len_in_bytes())
                                         };
 
                                         changes_delegate.clear();
@@ -279,7 +279,7 @@ mod expand {
                                 {
                                     let objects = ExpandedCountingObjects::new(db, out, objects);
                                     gix_traverse::tree::breadthfirst(
-                                        gix_object::TreeRefIter::from_bytes(obj.0.data),
+                                        gix_object::TreeRefIter::from_bytes_with_hash(obj.0.data, id.kind().len_in_bytes()),
                                         &mut tree_traversal_state,
                                         &objects,
                                         &mut traverse_delegate,

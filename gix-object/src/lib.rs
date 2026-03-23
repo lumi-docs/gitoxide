@@ -233,10 +233,21 @@ pub struct TreeRef<'a> {
 }
 
 /// A directory snapshot containing files (blobs), directories (trees) and submodules (commits), lazily evaluated.
-#[derive(Default, PartialEq, Eq, Debug, Hash, Ord, PartialOrd, Clone, Copy)]
+#[derive(PartialEq, Eq, Debug, Hash, Ord, PartialOrd, Clone, Copy)]
 pub struct TreeRefIter<'a> {
     /// The directories and files contained in this tree.
     data: &'a [u8],
+    /// The length of the hash in bytes (20 for SHA-1, 32 for SHA-256).
+    hash_len: usize,
+}
+
+impl Default for TreeRefIter<'_> {
+    fn default() -> Self {
+        TreeRefIter {
+            data: &[],
+            hash_len: 20,
+        }
+    }
 }
 
 /// A mutable Tree, containing other trees, blobs or commits.

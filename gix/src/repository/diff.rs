@@ -63,9 +63,10 @@ impl Repository {
         let old_tree = old_tree.into().unwrap_or(&empty_tree);
         let new_tree = new_tree.into().unwrap_or(&empty_tree);
         let mut out = Vec::new();
+        let hash_len = self.object_hash().len_in_bytes();
         gix_diff::tree_with_rewrites(
-            TreeRefIter::from_bytes(&old_tree.data),
-            TreeRefIter::from_bytes(&new_tree.data),
+            TreeRefIter::from_bytes_with_hash(&old_tree.data, hash_len),
+            TreeRefIter::from_bytes_with_hash(&new_tree.data, hash_len),
             &mut cache,
             &mut Default::default(),
             &self.objects,

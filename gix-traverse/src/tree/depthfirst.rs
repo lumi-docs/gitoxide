@@ -48,6 +48,23 @@ pub(super) mod function {
         StateMut: BorrowMut<State>,
         V: Visit,
     {
+        let hash_kind = root.kind();
+        depthfirst_with_hash(root, state, objects, delegate, hash_kind)
+    }
+
+    /// Like [`depthfirst()`], but with a configurable hash kind for SHA-256 support.
+    pub fn depthfirst_with_hash<StateMut, Find, V>(
+        root: ObjectId,
+        mut state: StateMut,
+        objects: Find,
+        delegate: &mut V,
+        hash_kind: gix_hash::Kind,
+    ) -> Result<(), Error>
+    where
+        Find: gix_object::Find,
+        StateMut: BorrowMut<State>,
+        V: Visit,
+    {
         enum Machine {
             GetTree(ObjectId),
             Iterate {
@@ -72,7 +89,7 @@ pub(super) mod function {
                     tree_buf: buf,
                     byte_offset_to_next_entry,
                 } => {
-                    let mut iter = TreeRefIter::from_bytes(&buf[byte_offset_to_next_entry..]);
+                    let mut iter = TreeRefIter::from_bytes_with_hash(&buf[byte_offset_to_next_entry..], hash_kind.len_in_bytes());
                     delegate.pop_back_tracked_path_and_set_current();
                     while let Some(entry) = iter.next() {
                         let entry = entry?;

@@ -75,9 +75,10 @@ impl<'old> Platform<'_, 'old> {
             Some(cache) => cache,
         };
         let opts = self.options.into();
+        let hash_len = repo.object_hash().len_in_bytes();
         Ok(gix_diff::tree_with_rewrites(
-            TreeRefIter::from_bytes(&self.lhs.data),
-            TreeRefIter::from_bytes(&other.data),
+            TreeRefIter::from_bytes_with_hash(&self.lhs.data, hash_len),
+            TreeRefIter::from_bytes_with_hash(&other.data, hash_len),
             cache,
             &mut self.state,
             &repo.objects,

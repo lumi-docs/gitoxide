@@ -23,9 +23,21 @@ impl<'a> Data<'a> {
 
     /// Returns this object as tree iterator to parse entries one at a time to avoid allocations, or
     /// `None` if this is not a tree object.
+    ///
+    /// Note: assumes SHA-1 hash length. Use [`try_into_tree_iter_with_hash()`](Self::try_into_tree_iter_with_hash)
+    /// for SHA-256 support.
     pub fn try_into_tree_iter(self) -> Option<TreeRefIter<'a>> {
         match self.kind {
             Kind::Tree => Some(TreeRefIter::from_bytes(self.data)),
+            _ => None,
+        }
+    }
+
+    /// Returns this object as tree iterator to parse entries one at a time to avoid allocations, or
+    /// `None` if this is not a tree object, using the specified hash length.
+    pub fn try_into_tree_iter_with_hash(self, hash_len: usize) -> Option<TreeRefIter<'a>> {
+        match self.kind {
+            Kind::Tree => Some(TreeRefIter::from_bytes_with_hash(self.data, hash_len)),
             _ => None,
         }
     }

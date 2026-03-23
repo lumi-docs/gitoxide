@@ -35,12 +35,12 @@ impl<'repo> Tree<'repo> {
 
     /// Parse our tree data and return the parse tree for direct access to its entries.
     pub fn decode(&self) -> Result<gix_object::TreeRef<'_>, gix_object::decode::Error> {
-        gix_object::TreeRef::from_bytes(&self.data)
+        gix_object::TreeRef::from_bytes_with_hash(&self.data, self.repo.object_hash().len_in_bytes())
     }
 
     /// Find the entry named `name` by iteration, or return `None` if it wasn't found.
     pub fn find_entry(&self, name: impl PartialEq<BStr>) -> Option<EntryRef<'repo, '_>> {
-        TreeRefIter::from_bytes(&self.data)
+        TreeRefIter::from_bytes_with_hash(&self.data, self.repo.object_hash().len_in_bytes())
             .filter_map(Result::ok)
             .find(|entry| name.eq(entry.filename))
             .map(|entry| EntryRef {
@@ -68,8 +68,9 @@ impl<'repo> Tree<'repo> {
 
         let mut path = path.into_iter().peekable();
         buf.extend_from_slice(&self.data);
+        let hash_len = self.repo.object_hash().len_in_bytes();
         while let Some(component) = path.next() {
-            match TreeRefIter::from_bytes(&buf)
+            match TreeRefIter::from_bytes_with_hash(&buf, hash_len)
                 .filter_map(Result::ok)
                 .find(|entry| component.eq(entry.filename))
             {
@@ -109,9 +110,10 @@ impl<'repo> Tree<'repo> {
         I: IntoIterator<Item = P>,
         P: PartialEq<BStr>,
     {
+        let hash_len = self.repo.object_hash().len_in_bytes();
         let mut path = path.into_iter().peekable();
         while let Some(component) = path.next() {
-            match TreeRefIter::from_bytes(&self.data)
+            match TreeRefIter::from_bytes_with_hash(&self.data, hash_len)
                 .filter_map(Result::ok)
                 .find(|entry| component.eq(entry.filename))
             {
@@ -192,7 +194,8 @@ mod iter {
         /// Return an iterator over tree entries to obtain information about files and directories this tree contains.
         pub fn iter(&self) -> impl Iterator<Item = Result<EntryRef<'repo, '_>, gix_object::decode::Error>> {
             let repo = self.repo;
-            gix_object::TreeRefIter::from_bytes(&self.data).map(move |e| e.map(|entry| EntryRef { inner: entry, repo }))
+            gix_object::TreeRefIter::from_bytes_with_hash(&self.data, repo.object_hash().len_in_bytes())
+                .map(move |e| e.map(|entry| EntryRef { inner: entry, repo }))
         }
     }
 }
