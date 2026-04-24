@@ -269,6 +269,8 @@ mod ext {
 
         /// Like [`find(…)`][Self::find()], but flattens the `Result<Option<_>>` into a single `Result` making a non-existing object an error
         /// while returning the desired object type.
+        ///
+        /// The hash length is derived from the `id`'s kind, enabling SHA-256 support.
         fn find_tree<'a>(
             &self,
             id: &gix_hash::oid,
@@ -277,24 +279,26 @@ mod ext {
             if id == gix_hash::ObjectId::empty_tree(id.kind()) {
                 return Ok(TreeRef { entries: Vec::new() });
             }
+            let hash_len = id.kind().len_in_bytes();
             self.try_find(id, buffer)
                 .map_err(find::existing_object::Error::Find)?
                 .ok_or_else(|| find::existing_object::Error::NotFound {
                     oid: id.as_ref().to_owned(),
                 })
                 .and_then(|o| {
-                    o.decode().map_err(|err| find::existing_object::Error::Decode {
-                        source: err,
-                        oid: id.as_ref().to_owned(),
+                    if o.kind != Kind::Tree {
+                        return Err(find::existing_object::Error::ObjectKind {
+                            oid: id.as_ref().to_owned(),
+                            actual: o.kind,
+                            expected: Kind::Tree,
+                        });
+                    }
+                    TreeRef::from_bytes_with_hash(o.data, hash_len).map_err(|err| {
+                        find::existing_object::Error::Decode {
+                            source: err,
+                            oid: id.as_ref().to_owned(),
+                        }
                     })
-                })
-                .and_then(|o| match o {
-                    ObjectRef::Tree(o) => Ok(o),
-                    o => Err(find::existing_object::Error::ObjectKind {
-                        oid: id.as_ref().to_owned(),
-                        actual: o.kind(),
-                        expected: Kind::Tree,
-                    }),
                 })
         }
 
